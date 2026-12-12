@@ -43,6 +43,8 @@ class MagnifierService : Service() {
     private var projection: MediaProjection? = null
     private var grabber: ScreenGrabber? = null
     private var touchLayer: TouchLayerView? = null
+    private var touchLayerOn = false
+    private var pad: PadView? = null
     private var floatLens: FloatingLensView? = null
     private var bubble: ControlBubble? = null
 
@@ -180,13 +182,49 @@ class MagnifierService : Service() {
         b.refresh()
     }
 
+    /** وضع اللمس: مقبض صغير فقط، والشاشة تبقى حرة */
     private fun addTouchLayer() {
-        val v = TouchLayerView(this, prefs) { grabber }
-        val p = overlayParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        val v = PadView(this, wm,
+            onBegin = { x, y -> showLensLayer()?.begin(x, y) },
+            onMove = { x, y -> touchLayer?.moveTo(x, y) },
+            onEnd = {
+                touchLayer?.let { layer ->
+                    layer.end { if (!layer.active) hideLensLayer() }
+                }
+            }
+        )
+        val size = (68 * resources.displayMetrics.density).toInt()
+        val p = overlayParams(size, size)
+        val dm = resources.displayMetrics
+        p.x = (dm.widthPixels * 0.12f).toInt()
+        p.y = (dm.heightPixels * 0.62f).toInt()
+        v.lp = p
         try {
             wm.addView(v, p)
-            touchLayer = v
+            pad = v
         } catch (_: Exception) {}
+    }
+
+    /** طبقة عرض المكبّرة لا تستقبل اللمس، وتُضاف أثناء السحب فقط */
+    private fun showLensLayer(): TouchLayerView? {
+        val v = touchLayer ?: TouchLayerView(this, prefs) { grabber }.also { touchLayer = it }
+        if (!touchLayerOn) {
+            val p = overlayParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+            p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            try {
+                wm.addView(v, p)
+                touchLayerOn = true
+            } catch (_: Exception) {
+                return null
+            }
+        }
+        return v
+    }
+
+    private fun hideLensLayer() {
+        val v = touchLayer ?: return
+        if (touchLayerOn) safeRemove(v)
+        touchLayerOn = false
     }
 
     private fun addFloatLens() {
@@ -206,8 +244,9 @@ class MagnifierService : Service() {
     }
 
     private fun removeModeWindows() {
-        touchLayer?.let { safeRemove(it) }
-        touchLayer = null
+        hideLensLayer()
+        pad?.let { safeRemove(it) }
+        pad = null
         floatLens?.let { safeRemove(it) }
         floatLens = null
     }

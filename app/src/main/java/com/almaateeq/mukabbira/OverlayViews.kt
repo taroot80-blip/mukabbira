@@ -1,5 +1,7 @@
 package com.almaateeq.mukabbira
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -24,8 +26,8 @@ private fun ringAnimator(onTick: (Float) -> Unit): ValueAnimator =
     }
 
 /**
- * وضع اللمس: طبقة شفافة تغطي الشاشة. حين يلمسها الإصبع تظهر المكبّرة
- * فوقه وتتبعه، وحين يُرفع تختفي.
+ * طبقة عرض المكبّرة في وضع اللمس: لا تستقبل أي لمسة، فتبقى الشاشة تعمل كالمعتاد.
+ * يحرّكها المقبض: begin ثم moveTo ثم end.
  */
 @SuppressLint("ViewConstructor")
 class TouchLayerView(
@@ -41,7 +43,8 @@ class TouchLayerView(
     private var snap: Bitmap? = null
     private var fx = 0f
     private var fy = 0f
-    private var down = false
+    var active = false
+        private set
     private var appear = 0f
     private var phase = 0f
     private var appearAnim: ValueAnimator? = null
@@ -50,7 +53,7 @@ class TouchLayerView(
     private val marker = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2f * d
-        color = Ui.withAlpha(Ui.GOLD, 200)
+        color = Ui.withAlpha(Ui.GOLD, 220)
     }
 
     override fun onAttachedToWindow() {
@@ -60,55 +63,54 @@ class TouchLayerView(
 
     override fun onDetachedFromWindow() {
         ring.cancel()
-        appearAnim?.cancel()
         super.onDetachedFromWindow()
     }
 
-    private fun animateAppear(to: Float) {
+    private fun animateAppear(to: Float, onGone: (() -> Unit)? = null) {
         appearAnim?.cancel()
         appearAnim = ValueAnimator.ofFloat(appear, to).apply {
             duration = if (to > 0f) 240 else 150
             interpolator = if (to > 0f) OvershootInterpolator(2.2f) else LinearInterpolator()
             addUpdateListener { appear = it.animatedValue as Float; invalidate() }
+            if (onGone != null) {
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) { onGone() }
+                })
+            }
             start()
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                // إن كانت المكبّرة ما زالت تختفي فالصورة السابقة أنظف من إطار يحتويها
-                if (appear <= 0.01f || snap == null) snap = grab()?.snapshot()
-                fx = e.rawX
-                fy = e.rawY
-                down = true
-                animateAppear(1f)
-            }
-            MotionEvent.ACTION_MOVE -> {
-                if (down) {
-                    fx = e.rawX
-                    fy = e.rawY
-                    invalidate()
-                }
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                down = false
-                animateAppear(0f)
-            }
-        }
-        return true
+    /** x و y: النقطة المراد تكبيرها على الشاشة */
+    fun begin(x: Float, y: Float) {
+        // إن كانت المكبّرة ما زالت تختفي فالصورة السابقة أنظف من إطار يحتويها
+        if (appear <= 0.01f || snap == null) snap = grab()?.snapshot()
+        fx = x
+        fy = y
+        active = true
+        animateAppear(1f)
+    }
+
+    fun moveTo(x: Float, y: Float) {
+        fx = x
+        fy = y
+        invalidate()
+    }
+
+    fun end(onGone: () -> Unit) {
+        active = false
+        animateAppear(0f, onGone)
     }
 
     override fun onDraw(c: Canvas) {
         if (appear <= 0.001f) return
         getLocationOnScreen(loc)
         val s = LensGeo.size(prefs.shape, prefs.sizeDp * d)
-        val gap = 52f * d
+        val gap = 26f * d
         val screenW = width + loc[0]
         var lcx = fx
         var lcy = fy - s[1] / 2f - gap
-        if (lcy - s[1] / 2f < 6f * d + loc[1]) lcy = fy + s[1] / 2f + gap
+        if (lcy - s[1] / 2f < 6f * d + loc[1]) lcy = fy + s[1] / 2f + gap + 70f * d
         val minX = s[0] / 2f + 4f * d
         val maxX = screenW - s[0] / 2f - 4f * d
         lcx = if (minX < maxX) lcx.coerceIn(minX, maxX) else screenW / 2f
@@ -126,8 +128,96 @@ class TouchLayerView(
         )
         c.restore()
 
-        marker.alpha = (200 * appear.coerceIn(0f, 1f)).toInt()
-        c.drawCircle(fx - loc[0], fy - loc[1], 16f * d, marker)
+        marker.alpha = (220 * appear.coerceIn(0f, 1f)).toInt()
+        c.drawCircle(fx - loc[0], fy - loc[1], 10f * d, marker)
+    }
+}
+
+/**
+ * مقبض وضع اللمس: تضغطه وتسحبه فتظهر المكبّرة فوقه وتتبعه، وترفع إصبعك فتختفي.
+ * يبقى المقبض حيث تركته، وبقية الشاشة حرة للمس العادي.
+ */
+@SuppressLint("ViewConstructor")
+class PadView(
+    ctx: Context,
+    private val wm: WindowManager,
+    private val onBegin: (Float, Float) -> Unit,
+    private val onMove: (Float, Float) -> Unit,
+    private val onEnd: () -> Unit
+) : View(ctx) {
+    private val d = resources.displayMetrics.density
+    var lp: WindowManager.LayoutParams? = null
+    /** المسافة بين مركز الإصبع والنقطة المكبَّرة فوقه */
+    private val lift = 62f * d
+    private var t = 0f
+    private val anim = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 2200
+        repeatCount = ValueAnimator.INFINITE
+        interpolator = LinearInterpolator()
+        addUpdateListener { t = it.animatedValue as Float; invalidate() }
+    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE81A120B.toInt() }
+    private val ringP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f * d
+        color = Ui.GOLD
+    }
+    private val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.6f * d
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = Ui.GOLD
+    }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.GOLD }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); anim.start() }
+    override fun onDetachedFromWindow() { anim.cancel(); super.onDetachedFromWindow() }
+
+    private fun follow(e: MotionEvent) {
+        val p = lp ?: return
+        p.x = (e.rawX - p.width / 2f).toInt()
+        p.y = (e.rawY - p.height / 2f).toInt()
+        try { wm.updateViewLayout(this, p) } catch (_: Exception) {}
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                animate().scaleX(0.9f).scaleY(0.9f).setDuration(110).start()
+                onBegin(e.rawX, e.rawY - lift)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                follow(e)
+                onMove(e.rawX, e.rawY - lift)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                animate().scaleX(1f).scaleY(1f).setDuration(240)
+                    .setInterpolator(OvershootInterpolator(3f)).start()
+                onEnd()
+            }
+        }
+        return true
+    }
+
+    override fun onDraw(c: Canvas) {
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = 25f * d
+        ringP.alpha = (60 + 80 * (1f - t)).toInt()
+        c.drawCircle(cx, cy, r + 2f * d + 6f * d * t, ringP)
+        c.drawCircle(cx, cy, r, fill)
+        ringP.alpha = 255
+        c.drawCircle(cx, cy, r, ringP)
+        // سهم إلى الأعلى: المكبّرة تظهر فوق الإصبع
+        val a = 6f * d
+        val top = cy - 12f * d
+        c.drawLine(cx, top, cx - a, top + a, glyph)
+        c.drawLine(cx, top, cx + a, top + a, glyph)
+        c.drawLine(cx, top, cx, cy + 4f * d, glyph)
+        c.drawCircle(cx, cy + 10f * d, 3f * d, dot)
     }
 }
 

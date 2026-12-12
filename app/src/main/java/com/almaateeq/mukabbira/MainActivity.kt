@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         // ===== طريقة العمل =====
         col.addView(heading("طريقة العمل"), topLp(26f))
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        modeCards += ModeCard(this, Mode.TOUCH, "باللمس", "ضع إصبعك على الشاشة فتظهر المكبّرة وتتبعه، وارفعه فتختفي")
+        modeCards += ModeCard(this, Mode.TOUCH, "باللمس", "اسحب المقبض الذهبي فتظهر المكبّرة فوق إصبعك وتتبعه، والشاشة تبقى تعمل كالمعتاد")
         modeCards += ModeCard(this, Mode.FLOAT, "عائمة", "تبقى ظاهرة فوق التطبيقات، وتسحبها إلى أي مكان")
         modeCards.forEachIndexed { i, card ->
             card.setOnClickListener {
@@ -224,7 +224,7 @@ class MainActivity : Activity() {
                 .putExtra(MagnifierService.EXTRA_CODE, resultCode)
                 .putExtra(MagnifierService.EXTRA_DATA, data)
             startForegroundService(i)
-            toast(if (prefs.mode == Mode.TOUCH) "المكبّرة تعمل: المس الشاشة لتظهر" else "المكبّرة تعمل: اسحبها إلى ما تريد")
+            toast(if (prefs.mode == Mode.TOUCH) "المكبّرة تعمل: اسحب المقبض الذهبي لتظهر" else "المكبّرة تعمل: اسحبها إلى ما تريد")
             moveTaskToBack(true)
         } else {
             toast("لم يُسمح بتصوير الشاشة، فلا تستطيع المكبّرة رؤية ما تحتها")

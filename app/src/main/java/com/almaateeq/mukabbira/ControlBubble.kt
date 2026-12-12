@@ -145,7 +145,7 @@ class ControlBubble(
         btnShape.text = "الشكل: " + prefs.shape.label
         zoomLabel.text = Ui.zoomText(prefs.zoom)
         btnPause.visibility = if (touch) View.VISIBLE else View.GONE
-        btnPause.text = if (svc.touchPaused) "تفعيل اللمس" else "إيقاف اللمس مؤقتًا"
+        btnPause.text = if (svc.touchPaused) "إظهار المقبض" else "إخفاء المقبض"
         btnClose.text = "إغلاق المكبّرة"
         orb.paused = touch && svc.touchPaused
         orb.invalidate()
