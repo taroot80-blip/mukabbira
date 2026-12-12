@@ -48,6 +48,6 @@ class Prefs(ctx: Context) {
         const val MIN_ZOOM = 1.5f
         const val MAX_ZOOM = 6f
         const val MIN_SIZE = 120
-        const val MAX_SIZE = 280
+        const val MAX_SIZE = 340
     }
 }

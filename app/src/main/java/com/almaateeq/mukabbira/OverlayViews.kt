@@ -16,6 +16,8 @@ import android.view.WindowManager
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 private fun ringAnimator(onTick: (Float) -> Unit): ValueAnimator =
     ValueAnimator.ofFloat(0f, 1f).apply {
@@ -317,6 +319,36 @@ class FloatingLensView(
         p.y = p.y.coerceIn(-p.height / 2, sh - p.height / 2)
     }
 
+    // ===== تغيير الحجم: بمقبض الركن أو بإصبعين =====
+    private enum class Gesture { NONE, DRAG, RESIZE, PINCH }
+    private var gesture = Gesture.NONE
+    private var startSize = 0f
+    private var startDist = 1f
+    private var centerX = 0f
+    private var centerY = 0f
+    private val handleR = 14f * d
+    private val hc = FloatArray(2)
+
+    /** موضع مقبض تغيير الحجم: على حافة الركن الأيمن السفلي */
+    private fun handleCenter(out: FloatArray) {
+        val r = lensRect
+        val rc = if (prefs.shape == Shape.CIRCLE) min(r.width(), r.height()) / 2f
+                 else min(r.width(), r.height()) * 0.2f
+        out[0] = r.right - rc + rc * 0.7071f
+        out[1] = r.bottom - rc + rc * 0.7071f
+    }
+
+    private fun span(e: MotionEvent): Float =
+        if (e.pointerCount < 2) 1f else hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)).coerceAtLeast(1f)
+
+    private fun setSize(v: Float) {
+        val n = v.roundToInt().coerceIn(Prefs.MIN_SIZE, Prefs.MAX_SIZE)
+        if (n != prefs.sizeDp) {
+            prefs.sizeDp = n
+            applySize()
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val p = lp ?: return false
@@ -327,26 +359,85 @@ class FloatingLensView(
                 startX = p.x
                 startY = p.y
                 moved = false
-                refresh()
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val dx = e.rawX - downX
-                val dy = e.rawY - downY
-                if (!moved && hypot(dx, dy) > 6f * d) moved = true
-                if (moved) {
-                    p.x = startX + dx.toInt()
-                    p.y = startY + dy.toInt()
-                    clamp(p)
-                    try { wm.updateViewLayout(this, p) } catch (_: Exception) {}
-                    invalidate()
+                getLocationOnScreen(loc)
+                centerX = loc[0] + width / 2f
+                centerY = loc[1] + height / 2f
+                handleCenter(hc)
+                if (hypot(e.x - hc[0], e.y - hc[1]) <= handleR * 1.9f) {
+                    gesture = Gesture.RESIZE
+                    startSize = prefs.sizeDp.toFloat()
+                    startDist = hypot(e.rawX - centerX, e.rawY - centerY).coerceAtLeast(8f * d)
+                    performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                } else {
+                    gesture = Gesture.DRAG
+                    refresh()
                 }
             }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (e.pointerCount == 2) {
+                    gesture = Gesture.PINCH
+                    startSize = prefs.sizeDp.toFloat()
+                    startDist = span(e)
+                }
+            }
+            MotionEvent.ACTION_MOVE -> when (gesture) {
+                Gesture.DRAG -> {
+                    val dx = e.rawX - downX
+                    val dy = e.rawY - downY
+                    if (!moved && hypot(dx, dy) > 6f * d) moved = true
+                    if (moved) {
+                        p.x = startX + dx.toInt()
+                        p.y = startY + dy.toInt()
+                        clamp(p)
+                        try { wm.updateViewLayout(this, p) } catch (_: Exception) {}
+                        invalidate()
+                    }
+                }
+                Gesture.RESIZE -> {
+                    val dist = hypot(e.rawX - centerX, e.rawY - centerY)
+                    setSize(startSize * dist / startDist)
+                }
+                Gesture.PINCH -> if (e.pointerCount >= 2) setSize(startSize * span(e) / startDist)
+                Gesture.NONE -> {}
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (gesture == Gesture.PINCH) gesture = Gesture.NONE
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                gesture = Gesture.NONE
                 prefs.lensX = p.x
                 prefs.lensY = p.y
             }
         }
         return true
+    }
+
+    private val handleFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.GOLD }
+    private val handleGlyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.2f * d
+        strokeCap = Paint.Cap.ROUND
+        color = Ui.INK
+    }
+
+    private fun drawHandle(c: Canvas) {
+        handleCenter(hc)
+        val x = hc[0]
+        val y = hc[1]
+        val active = gesture == Gesture.RESIZE || gesture == Gesture.PINCH
+        val r = if (active) handleR * 1.15f else handleR
+        handleFill.color = Ui.withAlpha(Ui.GOLD, 70)
+        c.drawCircle(x, y, r + 4f * d, handleFill)
+        handleFill.color = Ui.GOLD
+        c.drawCircle(x, y, r, handleFill)
+        // سهم مزدوج مائل: اسحبه للتكبير والتصغير
+        val k = r * 0.45f
+        val a = r * 0.32f
+        c.drawLine(x - k, y - k, x + k, y + k, handleGlyph)
+        c.drawLine(x + k, y + k, x + k - a, y + k, handleGlyph)
+        c.drawLine(x + k, y + k, x + k, y + k - a, handleGlyph)
+        c.drawLine(x - k, y - k, x - k + a, y - k, handleGlyph)
+        c.drawLine(x - k, y - k, x - k, y - k + a, handleGlyph)
     }
 
     override fun onDraw(c: Canvas) {
@@ -360,5 +451,6 @@ class FloatingLensView(
             c, lensRect, prefs.shape, snap, g?.validW ?: 0, g?.validH ?: 0,
             cx, cy, prefs.zoom, phase
         )
+        drawHandle(c)
     }
 }

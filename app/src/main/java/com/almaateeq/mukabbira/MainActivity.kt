@@ -74,7 +74,7 @@ class MainActivity : Activity() {
         col.addView(heading("طريقة العمل"), topLp(26f))
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
         modeCards += ModeCard(this, Mode.TOUCH, "باللمس", "اسحب المقبض الذهبي فتظهر المكبّرة فوق إصبعك وتتبعه، والشاشة تبقى تعمل كالمعتاد")
-        modeCards += ModeCard(this, Mode.FLOAT, "عائمة", "تبقى ظاهرة فوق التطبيقات، وتسحبها إلى أي مكان")
+        modeCards += ModeCard(this, Mode.FLOAT, "عائمة", "تبقى ظاهرة فوق التطبيقات، تسحبها إلى أي مكان، وتغيّر حجمها من ركنها أو بإصبعين")
         modeCards.forEachIndexed { i, card ->
             card.setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
