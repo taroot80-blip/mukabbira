@@ -21,12 +21,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.13'
 
       - name: بناء التطبيق
         run: |
           set -o pipefail
-          gradle assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+          gradle assembleRelease bundleRelease --no-daemon --console=plain 2>&1 | tee build.log
 
       - name: حفظ سجل البناء عند الخطأ
         if: failure()
@@ -42,11 +42,14 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk dist/Mukabbira.apk
+          cp app/build/outputs/bundle/release/app-release.aab dist/Mukabbira.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: Mukabbira-APK
-          path: dist/Mukabbira.apk
+          path: |
+            dist/Mukabbira.apk
+            dist/Mukabbira.aab
 
       - name: نشر الإصدار للتنزيل من الهاتف
         uses: softprops/action-gh-release@v2
@@ -59,6 +62,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add -f dist/Mukabbira.apk
+          git add -f dist/Mukabbira.apk dist/Mukabbira.aab
           git commit -m "APK ${{ github.run_number }} [skip ci]"
           git push origin HEAD:main

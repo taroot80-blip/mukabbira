@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -36,6 +37,7 @@ class MainActivity : Activity() {
     private val modeCards = ArrayList<ModeCard>()
     private val shapeChips = ArrayList<ShapeChip>()
     private var waitingOverlay = false
+    private var ads: AdsManager? = null
 
     private fun dpi(v: Float): Int = Ui.dp(this, v).roundToInt()
 
@@ -54,10 +56,26 @@ class MainActivity : Activity() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dpi(20f), dpi(26f), dpi(20f), dpi(36f))
+            setPadding(dpi(20f), dpi(26f), dpi(20f), dpi(96f))
         }
         scroll.addView(col, FrameLayout.LayoutParams(-1, -2))
         root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+
+        // شريط الإعلان أسفل الشاشة الرئيسية فقط (لا إعلانات فوق التطبيقات الأخرى)
+        val bannerHolder = FrameLayout(this).apply {
+            setBackgroundColor(Ui.withAlpha(Ui.BG0, 235))
+            setOnApplyWindowInsetsListener { v, insets ->
+                val bottom = if (Build.VERSION.SDK_INT >= 30) {
+                    insets.getInsets(WindowInsets.Type.systemBars()).bottom
+                } else {
+                    @Suppress("DEPRECATION")
+                    insets.systemWindowInsetBottom
+                }
+                v.setPadding(0, dpi(4f), 0, bottom + dpi(4f))
+                insets
+            }
+        }
+        root.addView(bannerHolder, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         setContentView(root)
 
         // ===== الرأس =====
@@ -152,6 +170,18 @@ class MainActivity : Activity() {
         zoomVal.text = Ui.zoomText(prefs.zoom)
         sizeVal.text = sizeLabel()
         entrance(col)
+
+        ads = AdsManager(this, bannerHolder).also { it.start() }
+    }
+
+    override fun onPause() {
+        ads?.pause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        ads?.destroy()
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -162,6 +192,7 @@ class MainActivity : Activity() {
             else toast("لم يُمنح إذن الظهور فوق التطبيقات بعد")
         }
         refreshRunning()
+        ads?.resume()
     }
 
     // ===== التشغيل والأذونات =====
@@ -169,7 +200,11 @@ class MainActivity : Activity() {
     private fun onStartClicked() {
         if (MagnifierService.running) {
             startService(Intent(this, MagnifierService::class.java).setAction(MagnifierService.ACTION_STOP))
-            startBtn.postDelayed({ refreshRunning() }, 350)
+            startBtn.postDelayed({
+                refreshRunning()
+                // استراحة طبيعية: انتهت جلسة التكبير
+                ads?.maybeShowInterstitial()
+            }, 350)
             return
         }
         if (Build.VERSION.SDK_INT >= 33 && !prefs.askedNotif &&

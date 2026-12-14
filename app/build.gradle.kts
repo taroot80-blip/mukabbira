@@ -3,16 +3,39 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// أرقام AdMob: تُكتب في gradle.properties، وإن بقيت فارغة تعمل الإعلانات التجريبية
+val admobAppId: String = (project.findProperty("ADMOB_APP_ID") as String?).orEmpty()
+    .ifBlank { "ca-app-pub-3940256099942544~3347511713" }
+val admobBanner: String = (project.findProperty("ADMOB_BANNER") as String?).orEmpty()
+val admobInterstitial: String = (project.findProperty("ADMOB_INTERSTITIAL") as String?).orEmpty()
+
 android {
     namespace = "com.almaateeq.mukabbira"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.almaateeq.mukabbira"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        targetSdk = 36
+        versionCode = 4
+        versionName = "1.3"
+        manifestPlaceholders["admobAppId"] = admobAppId
+        buildConfigField("String", "ADMOB_BANNER", "\"$admobBanner\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL", "\"$admobInterstitial\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    signingConfigs {
+        // مفتاح ثابت لملفات APK التي تُثبَّت يدويًا فقط (ليس مفتاح الرفع إلى Google Play)
+        create("sideload") {
+            storeFile = file("sideload.jks")
+            storePassword = "mukabbira-sideload"
+            keyAlias = "sideload"
+            keyPassword = "mukabbira-sideload"
+        }
     }
 
     buildTypes {
@@ -21,7 +44,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("sideload")
         }
     }
 
@@ -36,4 +59,9 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
+}
+
+dependencies {
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
 }
