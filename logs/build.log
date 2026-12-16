@@ -1,0 +1,100 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseArtProfile
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:processReleaseResources
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:configureReleaseDependencies
+> Task :app:parseReleaseIntegrityConfig
+
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:41:17 Conflicting declarations:
+var updates: UpdateManager?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:42:17 Conflicting declarations:
+var updates: Updates?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:177:9 Overload resolution ambiguity between candidates:
+var updates: Updates?
+var updates: UpdateManager?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:178:9 Overload resolution ambiguity between candidates:
+var updates: Updates?
+var updates: UpdateManager?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:188:9 Overload resolution ambiguity between candidates:
+var updates: Updates?
+var updates: UpdateManager?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:188:18 Unresolved reference 'destroy'.
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:189:9 Overload resolution ambiguity between candidates:
+var updates: Updates?
+var updates: UpdateManager?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:189:18 Unresolved reference 'destroy'.
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:202:9 Overload resolution ambiguity between candidates:
+var updates: Updates?
+var updates: UpdateManager?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:202:18 Unresolved reference 'resume'.
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:203:9 Overload resolution ambiguity between candidates:
+var updates: Updates?
+var updates: UpdateManager?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:203:18 Unresolved reference 'resume'.
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:263:13 Overload resolution ambiguity between candidates:
+var updates: Updates?
+var updates: UpdateManager?
+e: file:///home/runner/work/mukabbira/mukabbira/app/src/main/java/com/almaateeq/mukabbira/MainActivity.kt:263:22 Unresolved reference 'onResult'.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797403662296.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/mukabbira/mukabbira/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 26s
+33 actionable tasks: 33 executed
