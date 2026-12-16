@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private val shapeChips = ArrayList<ShapeChip>()
     private var waitingOverlay = false
     private var ads: AdsManager? = null
+    private var updates: UpdateManager? = null
 
     private fun dpi(v: Float): Int = Ui.dp(this, v).roundToInt()
 
@@ -172,6 +173,7 @@ class MainActivity : Activity() {
         entrance(col)
 
         ads = AdsManager(this, bannerHolder).also { it.start() }
+        updates = UpdateManager(this, root).also { it.start() }
     }
 
     override fun onPause() {
@@ -181,6 +183,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         ads?.destroy()
+        updates?.destroy()
         super.onDestroy()
     }
 
@@ -193,6 +196,7 @@ class MainActivity : Activity() {
         }
         refreshRunning()
         ads?.resume()
+        updates?.resume()
     }
 
     // ===== التشغيل والأذونات =====
@@ -252,6 +256,7 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (updates?.onResult(requestCode, resultCode) == true) return
         if (requestCode != REQ_CAPTURE) return
         if (resultCode == RESULT_OK && data != null) {
             val i = Intent(this, MagnifierService::class.java)
