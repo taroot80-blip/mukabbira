@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private val shapeChips = ArrayList<ShapeChip>()
     private var waitingOverlay = false
     private var ads: AdsManager? = null
+    private var updates: Updates? = null
     private var updates: UpdateManager? = null
 
     private fun dpi(v: Float): Int = Ui.dp(this, v).roundToInt()
@@ -173,6 +174,7 @@ class MainActivity : Activity() {
         entrance(col)
 
         ads = AdsManager(this, bannerHolder).also { it.start() }
+        updates = Updates(this).also { it.check() }
         updates = UpdateManager(this, root).also { it.start() }
     }
 
@@ -183,6 +185,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         ads?.destroy()
+        updates?.destroy()
         updates?.destroy()
         super.onDestroy()
     }
@@ -196,6 +199,7 @@ class MainActivity : Activity() {
         }
         refreshRunning()
         ads?.resume()
+        updates?.resume()
         updates?.resume()
     }
 
