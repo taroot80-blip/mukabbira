@@ -174,6 +174,7 @@ class MainActivity : Activity() {
 
         ads = AdsManager(this, bannerHolder).also { it.start() }
         updates = UpdateManager(this, root).also { it.start() }
+        root.postDelayed({ if (!isFinishing) Feedback.maybeAsk(this) }, 1500)
     }
 
     override fun onPause() {
@@ -204,6 +205,7 @@ class MainActivity : Activity() {
     private fun onStartClicked() {
         if (MagnifierService.running) {
             startService(Intent(this, MagnifierService::class.java).setAction(MagnifierService.ACTION_STOP))
+            Feedback.win(this) // انتهت جلسة تكبير بنجاح
             startBtn.postDelayed({
                 refreshRunning()
                 // استراحة طبيعية: انتهت جلسة التكبير

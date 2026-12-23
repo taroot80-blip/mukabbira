@@ -17,8 +17,8 @@ android {
         applicationId = "com.almaateeq.mukabbira"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
         manifestPlaceholders["admobAppId"] = admobAppId
         buildConfigField("String", "ADMOB_BANNER", "\"$admobBanner\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL", "\"$admobInterstitial\"")
@@ -66,4 +66,5 @@ dependencies {
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
     // التحديث داخل التطبيق: المرن والإجباري
     implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:review:2.0.2")
 }
