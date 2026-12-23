@@ -67,4 +67,7 @@ dependencies {
     // التحديث داخل التطبيق: المرن والإجباري
     implementation("com.google.android.play:app-update:2.1.0")
     implementation("com.google.android.play:review:2.0.2")
+    // إصدارات أحدث تحلّ محل androidx.activity 1.0.0 وandroidx.fragment 1.1.0 القديمة التي نبّه عليها Play Console
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
 }
