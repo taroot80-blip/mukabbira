@@ -17,6 +17,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: فحص سرّي مفتاح الرفع
+        env:
+          MUKABBIRA_KS_B64: ${{ secrets.MUKABBIRA_KS_B64 }}
+          MUKABBIRA_KS_PASSWORD: ${{ secrets.MUKABBIRA_KS_PASSWORD }}
+        run: .github/scripts/sign-upload.sh check
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
@@ -40,7 +46,12 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk dist/Mukabbira.apk
-          cp app/build/outputs/bundle/release/app-release.aab dist/Mukabbira.aab
+
+      - name: توقيع الحزمة بمفتاح الرفع
+        env:
+          MUKABBIRA_KS_B64: ${{ secrets.MUKABBIRA_KS_B64 }}
+          MUKABBIRA_KS_PASSWORD: ${{ secrets.MUKABBIRA_KS_PASSWORD }}
+        run: .github/scripts/sign-upload.sh sign app/build/outputs/bundle/release/app-release.aab dist/Mukabbira.aab
 
       - uses: actions/upload-artifact@v4
         with:
