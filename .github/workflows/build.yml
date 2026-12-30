@@ -85,10 +85,10 @@ jobs:
           profile: pixel_5
           disable-animations: false
           script: python3 -u ci/drive.py old16.apk dist/Mukabbira.apk app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee drive.log
-      - uses: actions/upload-artifact@v4
+      - name: حفظ اللقطات والسجل في فرع مؤقت
         if: always()
-        with:
-          name: shots-${{ matrix.api }}
-          path: |
-            shots
-            drive.log
+        run: |
+          mkdir -p out && for f in shots/*.png; do convert "$f" -resize 40% -quality 82 "out/$(basename "${f%.png}").jpg"; done; cp drive.log out/ || true
+          cd out && git init -q && git checkout -q -b r && git config user.name ci && git config user.email ci@github.com
+          git add -A && git commit -q -m "shots [skip ci]"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-shots-${{ matrix.api }}
