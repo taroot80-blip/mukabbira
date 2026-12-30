@@ -4,11 +4,15 @@ import android.content.Context
 
 enum class Mode { TOUCH, FLOAT }
 
-enum class Shape(val label: String) {
-    CIRCLE("دائرية"),
-    SQUARE("مربعة"),
-    TALL("عمودية"),
-    WIDE("عرضية")
+enum class Light { AUTO, DAY, NIGHT }
+
+enum class Shape(private val ar: String, private val english: String) {
+    CIRCLE("دائرية", "Circle"),
+    SQUARE("مربعة", "Square"),
+    TALL("عمودية", "Tall"),
+    WIDE("عرضية", "Wide");
+
+    val label: String get() = L.t(ar, english)
 }
 
 class Prefs(ctx: Context) {
@@ -39,6 +43,15 @@ class Prefs(ctx: Context) {
     var lensY: Int
         get() = sp.getInt("ly", Int.MIN_VALUE)
         set(v) { sp.edit().putInt("ly", v).apply() }
+
+    /** الإضاءة: تلقائية تتبع الجهاز، أو نهارية، أو ليلية */
+    var light: Light
+        get() = Light.values()[sp.getInt("light", 0).coerceIn(0, Light.values().size - 1)]
+        set(v) { sp.edit().putInt("light", v.ordinal).apply() }
+
+    var english: Boolean
+        get() = sp.getBoolean("english", false)
+        set(v) { sp.edit().putBoolean("english", v).apply() }
 
     var askedNotif: Boolean
         get() = sp.getBoolean("askedNotif", false)

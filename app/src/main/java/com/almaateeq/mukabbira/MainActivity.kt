@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.drawable.ColorDrawable
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -17,6 +18,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -36,6 +38,9 @@ class MainActivity : Activity() {
     private lateinit var sizeVal: TextView
     private val modeCards = ArrayList<ModeCard>()
     private val shapeChips = ArrayList<ShapeChip>()
+    private lateinit var langBtn: SoftButton
+    private lateinit var lightBtn: SoftButton
+    private lateinit var consentBtn: SoftButton
     private var waitingOverlay = false
     private var ads: AdsManager? = null
     private var updates: UpdateManager? = null
@@ -45,6 +50,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        Ui.setup(this)
+        window.setBackgroundDrawable(ColorDrawable(Ui.BG0))
 
         val root = FrameLayout(this)
         root.addView(BackgroundView(this), FrameLayout.LayoutParams(-1, -1))
@@ -56,7 +63,7 @@ class MainActivity : Activity() {
         }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = L.dir
             setPadding(dpi(20f), dpi(26f), dpi(20f), dpi(96f))
         }
         scroll.addView(col, FrameLayout.LayoutParams(-1, -2))
@@ -78,11 +85,33 @@ class MainActivity : Activity() {
         }
         root.addView(bannerHolder, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         setContentView(root)
+        tintSystemBars()
+
+        // ===== اللغة والإضاءة =====
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = L.dir }
+        langBtn = SoftButton(this, L.t("English", "العربية")).apply {
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                prefs.english = !prefs.english
+                rebuild()
+            }
+        }
+        lightBtn = SoftButton(this, lightLabel()).apply {
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                prefs.light = Light.values()[(prefs.light.ordinal + 1) % Light.values().size]
+                rebuild()
+            }
+        }
+        top.addView(lightBtn, LinearLayout.LayoutParams(-2, -2))
+        top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        top.addView(langBtn, LinearLayout.LayoutParams(-2, -2))
+        col.addView(top)
 
         // ===== الرأس =====
-        col.addView(text("المكبّرة", Ui.title(this), 46f, Ui.GOLD, Gravity.CENTER))
+        col.addView(text(L.t("المكبّرة", "Al-Mukabbira"), Ui.title(this), if (L.en) 38f else 46f, Ui.ACCENT, Gravity.CENTER), topLp(6f))
         col.addView(
-            text("كبّر ما على شاشتك: حرفًا صغيرًا أو صورة دقيقة", Ui.body(this), 16f, Ui.MUTED, Gravity.CENTER),
+            text(L.t("كبّر ما على شاشتك: حرفًا صغيرًا أو صورة دقيقة", "Magnify what is on your screen: small text or a fine picture"), Ui.body(this), 16f, Ui.MUTED, Gravity.CENTER),
             topLp(2f)
         )
 
@@ -90,10 +119,10 @@ class MainActivity : Activity() {
         col.addView(preview, LinearLayout.LayoutParams(-1, dpi(206f)).apply { topMargin = dpi(20f) })
 
         // ===== طريقة العمل =====
-        col.addView(heading("طريقة العمل"), topLp(26f))
-        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
-        modeCards += ModeCard(this, Mode.TOUCH, "باللمس", "اسحب المقبض الذهبي فتظهر المكبّرة فوق إصبعك وتتبعه، والشاشة تبقى تعمل كالمعتاد")
-        modeCards += ModeCard(this, Mode.FLOAT, "عائمة", "تبقى ظاهرة فوق التطبيقات، تسحبها إلى أي مكان، وتغيّر حجمها من ركنها أو بإصبعين")
+        col.addView(heading(L.t("طريقة العمل", "How it works")), topLp(26f))
+        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = L.dir }
+        modeCards += ModeCard(this, Mode.TOUCH, L.t("باللمس", "Touch"), L.t("اسحب المقبض الذهبي فتظهر المكبّرة فوق إصبعك وتتبعه، والشاشة تبقى تعمل كالمعتاد", "Drag the golden handle and the lens appears above your finger and follows it. The screen keeps working as usual"))
+        modeCards += ModeCard(this, Mode.FLOAT, L.t("عائمة", "Floating"), L.t("تبقى ظاهرة فوق التطبيقات، تسحبها إلى أي مكان، وتغيّر حجمها من ركنها أو بإصبعين", "Stays over your apps. Drag it anywhere, and resize it from its corner or with two fingers"))
         modeCards.forEachIndexed { i, card ->
             card.setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -108,8 +137,8 @@ class MainActivity : Activity() {
         col.addView(modes, topLp(10f))
 
         // ===== الشكل =====
-        col.addView(heading("شكل المكبّرة"), topLp(24f))
-        val shapes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        col.addView(heading(L.t("شكل المكبّرة", "Lens shape")), topLp(24f))
+        val shapes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = L.dir }
         Shape.values().forEach { s ->
             val chip = ShapeChip(this, s)
             chip.setOnClickListener {
@@ -128,7 +157,7 @@ class MainActivity : Activity() {
 
         // ===== قوة التكبير =====
         zoomVal = valueText()
-        col.addView(row(heading("قوة التكبير"), zoomVal), topLp(24f))
+        col.addView(row(heading(L.t("قوة التكبير", "Zoom")), zoomVal), topLp(24f))
         col.addView(slider(
             max = ((Prefs.MAX_ZOOM - Prefs.MIN_ZOOM) * 2f).roundToInt(),
             value = ((prefs.zoom - Prefs.MIN_ZOOM) * 2f).roundToInt()
@@ -140,7 +169,7 @@ class MainActivity : Activity() {
 
         // ===== الحجم =====
         sizeVal = valueText()
-        col.addView(row(heading("حجم المكبّرة"), sizeVal), topLp(14f))
+        col.addView(row(heading(L.t("حجم المكبّرة", "Lens size")), sizeVal), topLp(14f))
         col.addView(slider(
             max = (Prefs.MAX_SIZE - Prefs.MIN_SIZE) / 10,
             value = (prefs.sizeDp - Prefs.MIN_SIZE) / 10
@@ -160,21 +189,93 @@ class MainActivity : Activity() {
 
         col.addView(
             text(
-                "تحتاج المكبّرة إذنين: الظهور فوق التطبيقات، وتصوير الشاشة لترى ما تحتها فتكبّره. " +
+                L.t("تحتاج المكبّرة إذنين: الظهور فوق التطبيقات، وتصوير الشاشة لترى ما تحتها فتكبّره. " +
                     "ما دامت تعمل يظهر رمز التصوير في شريط الحالة، وتغلقها من الزر العائم أو من الإشعار.",
-                Ui.body(this), 13f, Ui.withAlpha(Ui.MUTED, 210), Gravity.CENTER
+                    "The magnifier needs two permissions: display over other apps, and screen capture so it can see and enlarge what is under it. " +
+                    "While it runs, the capture icon shows in the status bar. Close it from the floating button or the notification."),
+                Ui.body(this), 13f, if (Ui.day) Ui.MUTED else Ui.withAlpha(Ui.MUTED, 210), Gravity.CENTER
             ).apply { setLineSpacing(0f, 1.3f) },
             topLp(14f)
         )
 
+        // ===== الخصوصية والتواصل =====
+        val links = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = L.dir }
+        links.addView(SoftButton(this, L.t("سياسة الخصوصية", "Privacy policy")).apply {
+            setOnClickListener { openPrivacy() }
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dpi(5f) })
+        links.addView(SoftButton(this, L.t("راسلنا", "Contact us")).apply {
+            setOnClickListener { contact() }
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dpi(5f) })
+        col.addView(links, topLp(20f))
+        consentBtn = SoftButton(this, L.t("تغيير موافقة الإعلانات", "Change ads consent")).apply {
+            visibility = View.GONE
+            setOnClickListener { ads?.showConsentOptions() }
+        }
+        col.addView(consentBtn, topLp(10f))
+
         refreshChoices(false)
         zoomVal.text = Ui.zoomText(prefs.zoom)
         sizeVal.text = sizeLabel()
-        entrance(col)
+        val first = savedInstanceState == null
+        if (first) entrance(col)
 
-        ads = AdsManager(this, bannerHolder).also { it.start() }
+        ads = AdsManager(this, bannerHolder).also {
+            it.onConsent = Runnable { refreshConsentButton() }
+            it.start()
+        }
+        refreshConsentButton()
         updates = UpdateManager(this, root).also { it.start() }
-        root.postDelayed({ if (!isFinishing) Feedback.maybeAsk(this) }, 1500)
+        if (first) root.postDelayed({ if (!isFinishing) Feedback.maybeAsk(this) }, 1500)
+        else notifyService()
+    }
+
+    // ===== اللغة والإضاءة والروابط =====
+
+    private fun lightLabel(): String = when (prefs.light) {
+        Light.AUTO -> L.t("الإضاءة: تلقائي", "Light: Auto")
+        Light.DAY -> L.t("الإضاءة: نهار", "Light: Day")
+        Light.NIGHT -> L.t("الإضاءة: ليل", "Light: Night")
+    }
+
+    /** يعيد بناء الشاشة باللغة أو الإضاءة الجديدة */
+    private fun rebuild() = recreate()
+
+    @Suppress("DEPRECATION")
+    private fun tintSystemBars() {
+        window.statusBarColor = Ui.BG0
+        window.navigationBarColor = Ui.BG0
+        if (Build.VERSION.SDK_INT >= 30) {
+            val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (Ui.day) mask else 0, mask)
+        } else {
+            window.decorView.systemUiVisibility = if (Ui.day) {
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            } else 0
+        }
+    }
+
+    private fun refreshConsentButton() {
+        consentBtn.visibility = if (ads?.canChangeConsent() == true) View.VISIBLE else View.GONE
+    }
+
+    private fun openPrivacy() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+        } catch (e: Exception) {
+            toast(PRIVACY_URL)
+        }
+    }
+
+    private fun contact() {
+        val subject = L.t("المكبّرة", "Al-Mukabbira") + " " + BuildConfig.VERSION_NAME
+        val about = "\n\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+        try {
+            startActivity(Intent(Intent.ACTION_SENDTO,
+                Uri.parse("mailto:$EMAIL?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(about))))
+        } catch (e: Exception) {
+            toast(L.t("راسلنا على: ", "Write to us at: ") + EMAIL)
+        }
     }
 
     override fun onPause() {
@@ -193,7 +294,7 @@ class MainActivity : Activity() {
         if (waitingOverlay) {
             waitingOverlay = false
             if (Settings.canDrawOverlays(this)) requestCapture()
-            else toast("لم يُمنح إذن الظهور فوق التطبيقات بعد")
+            else toast(L.t("لم يُمنح إذن الظهور فوق التطبيقات بعد", "Permission to display over other apps is not granted yet"))
         }
         refreshRunning()
         ads?.resume()
@@ -231,7 +332,7 @@ class MainActivity : Activity() {
     private fun continueStart() {
         if (!Settings.canDrawOverlays(this)) {
             waitingOverlay = true
-            toast("فعّل «الظهور فوق التطبيقات» للمكبّرة، ثم ارجع")
+            toast(L.t("فعّل «الظهور فوق التطبيقات» للمكبّرة، ثم ارجع", "Turn on “Display over other apps” for المكبّرة, then come back"))
             try {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             } catch (e: Exception) {
@@ -252,7 +353,7 @@ class MainActivity : Activity() {
         try {
             startActivityForResult(intent, REQ_CAPTURE)
         } catch (e: Exception) {
-            toast("تعذّر فتح نافذة إذن تصوير الشاشة")
+            toast(L.t("تعذّر فتح نافذة إذن تصوير الشاشة", "Could not open the screen capture permission window"))
         }
     }
 
@@ -266,10 +367,10 @@ class MainActivity : Activity() {
                 .putExtra(MagnifierService.EXTRA_CODE, resultCode)
                 .putExtra(MagnifierService.EXTRA_DATA, data)
             startForegroundService(i)
-            toast(if (prefs.mode == Mode.TOUCH) "المكبّرة تعمل: اسحب المقبض الذهبي لتظهر" else "المكبّرة تعمل: اسحبها إلى ما تريد")
+            toast(if (prefs.mode == Mode.TOUCH) L.t("المكبّرة تعمل: اسحب المقبض الذهبي لتظهر", "The magnifier is on: drag the golden handle to show it") else L.t("المكبّرة تعمل: اسحبها إلى ما تريد", "The magnifier is on: drag it to what you want to read"))
             moveTaskToBack(true)
         } else {
-            toast("لم يُسمح بتصوير الشاشة، فلا تستطيع المكبّرة رؤية ما تحتها")
+            toast(L.t("لم يُسمح بتصوير الشاشة، فلا تستطيع المكبّرة رؤية ما تحتها", "Screen capture was not allowed, so the magnifier cannot see what is under it"))
         }
     }
 
@@ -283,9 +384,9 @@ class MainActivity : Activity() {
 
     private fun refreshRunning() {
         val on = MagnifierService.running
-        startBtn.text = if (on) "أوقف المكبّرة" else "شغّل المكبّرة"
+        startBtn.text = if (on) L.t("أوقف المكبّرة", "Stop the magnifier") else L.t("شغّل المكبّرة", "Start the magnifier")
         startBtn.danger = on
-        statusLine.text = if (on) "المكبّرة تعمل الآن، وتجد أدواتها في الزر العائم" else ""
+        statusLine.text = if (on) L.t("المكبّرة تعمل الآن، وتجد أدواتها في الزر العائم", "The magnifier is on. Its tools are in the floating button") else ""
         statusLine.visibility = if (on) View.VISIBLE else View.GONE
     }
 
@@ -298,9 +399,9 @@ class MainActivity : Activity() {
     private fun sizeLabel(): String {
         val p = ((prefs.sizeDp - Prefs.MIN_SIZE) * 100f / (Prefs.MAX_SIZE - Prefs.MIN_SIZE)).roundToInt()
         return when {
-            p < 34 -> "صغيرة"
-            p < 67 -> "متوسطة"
-            else -> "كبيرة"
+            p < 34 -> L.t("صغيرة", "Small")
+            p < 67 -> L.t("متوسطة", "Medium")
+            else -> L.t("كبيرة", "Large")
         }
     }
 
@@ -313,16 +414,16 @@ class MainActivity : Activity() {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
             setTextColor(color)
             gravity = grav
-            textDirection = View.TEXT_DIRECTION_RTL
+            textDirection = L.textDir
         }
 
     private fun heading(s: String): TextView = text(s, Ui.bold(this), 18f, Ui.TEXT, Gravity.START or Gravity.CENTER_VERTICAL)
 
-    private fun valueText(): TextView = text("", Ui.bold(this), 18f, Ui.GOLD, Gravity.END or Gravity.CENTER_VERTICAL)
+    private fun valueText(): TextView = text("", Ui.bold(this), 18f, Ui.ACCENT, Gravity.END or Gravity.CENTER_VERTICAL)
 
     private fun row(a: View, b: View): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        layoutDirection = L.dir
         gravity = Gravity.CENTER_VERTICAL
         addView(a, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -333,10 +434,10 @@ class MainActivity : Activity() {
     private fun slider(max: Int, value: Int, onChange: (Int) -> Unit): SeekBar = SeekBar(this).apply {
         this.max = max
         progress = value.coerceIn(0, max)
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
-        progressTintList = ColorStateList.valueOf(Ui.GOLD)
-        progressBackgroundTintList = ColorStateList.valueOf(Ui.withAlpha(Ui.GOLD, 70))
-        thumbTintList = ColorStateList.valueOf(Ui.GOLD)
+        layoutDirection = L.dir
+        progressTintList = ColorStateList.valueOf(Ui.ACCENT)
+        progressBackgroundTintList = ColorStateList.valueOf(Ui.withAlpha(Ui.ACCENT, 70))
+        thumbTintList = ColorStateList.valueOf(Ui.ACCENT)
         minimumHeight = dpi(48f)
         setPadding(dpi(14f), dpi(14f), dpi(14f), dpi(14f))
         setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -368,5 +469,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_CAPTURE = 41
         private const val REQ_NOTIF = 42
+        const val PRIVACY_URL = "https://taroot80-blip.github.io/Dar-alemaam-alsadig/mukabbira/privacy.html"
+        const val EMAIL = "taroot80@gmail.com"
     }
 }

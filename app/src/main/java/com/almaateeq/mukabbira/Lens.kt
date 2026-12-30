@@ -30,14 +30,14 @@ object LensGeo {
 }
 
 /** يرسم المكبّرة: هالة ذهبية، والصورة المكبَّرة داخل الشكل، وإطار ذهبي تدور عليه لمعة */
-class LensRenderer(private val density: Float) {
+class LensRenderer(private val density: Float, backing: Int = 0xFF140E09.toInt()) {
     private val path = Path()
     private val matrix = Matrix()
     private val clip = RectF()
     private val shineMatrix = Matrix()
 
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF140E09.toInt() }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = backing }
     private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = Ui.GOLD

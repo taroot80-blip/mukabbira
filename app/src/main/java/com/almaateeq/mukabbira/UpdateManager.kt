@@ -88,20 +88,20 @@ class UpdateManager(private val act: Activity, private val root: FrameLayout) {
         val dp = { v: Float -> Ui.dp(act, v).toInt() }
         val row = LinearLayout(act).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = L.dir
             gravity = Gravity.CENTER_VERTICAL
             background = Ui.card(act, 18f, Ui.withAlpha(Ui.BG1, 245), Ui.withAlpha(Ui.GOLD, 170), 1.5f)
             setPadding(dp(16f), dp(12f), dp(12f), dp(12f))
             elevation = Ui.dp(act, 12f)
         }
         row.addView(TextView(act).apply {
-            text = "نُزّل تحديث جديد للمكبّرة"
+            text = L.t("نُزّل تحديث جديد للمكبّرة", "A new update is ready")
             typeface = Ui.bold(act)
             textSize = 15f
             setTextColor(Ui.TEXT)
         }, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(TextView(act).apply {
-            text = "أعد التشغيل"
+            text = L.t("أعد التشغيل", "Restart")
             typeface = Ui.bold(act)
             textSize = 15f
             setTextColor(Ui.INK)

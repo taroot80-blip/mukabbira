@@ -17,8 +17,8 @@ android {
         applicationId = "com.almaateeq.mukabbira"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
         manifestPlaceholders["admobAppId"] = admobAppId
         buildConfigField("String", "ADMOB_BANNER", "\"$admobBanner\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL", "\"$admobInterstitial\"")

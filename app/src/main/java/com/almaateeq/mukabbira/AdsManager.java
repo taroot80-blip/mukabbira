@@ -17,6 +17,7 @@ import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.ump.ConsentDebugSettings;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
@@ -82,12 +83,40 @@ public final class AdsManager {
     /** يُستدعى من onCreate: يجلب المفتاح، ثم الموافقة (UMP)، ثم الإعلانات. */
     public void start() {
         fetchSwitch();
-        ConsentRequestParameters p = new ConsentRequestParameters.Builder().build();
+        ConsentRequestParameters.Builder b = new ConsentRequestParameters.Builder();
+        // نسخة التجربة فقط: تُعامل الجهاز كأنه في أوروبا ليُجرَّب نموذج الموافقة وزر تعديلها
+        if (BuildConfig.DEBUG) b.setConsentDebugSettings(new ConsentDebugSettings.Builder(act)
+                .setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA).setForceTesting(true).build());
+        ConsentRequestParameters p = b.build();
         ConsentInformation ci = UserMessagingPlatform.getConsentInformation(act);
         ci.requestConsentInfoUpdate(act, p,
-                () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(act, e -> { if (ci.canRequestAds()) init(); }),
+                () -> {
+                    consentChanged();
+                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(act, e -> { consentChanged(); if (ci.canRequestAds()) init(); });
+                },
                 e -> { if (ci.canRequestAds()) init(); });
         if (ci.canRequestAds()) init();
+    }
+
+    /** يُستدعى حين تُعرف حالة الموافقة أو تتغيّر، ليظهر زر تعديلها أو يختفي. */
+    Runnable onConsent;
+
+    private void consentChanged() {
+        if (onConsent != null) act.runOnUiThread(onConsent);
+    }
+
+    /** صحيح في أوروبا وبريطانيا وسويسرا، حيث يلزم أن يستطيع المستخدم تغيير موافقته. */
+    public boolean canChangeConsent() {
+        return UserMessagingPlatform.getConsentInformation(act).getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+    }
+
+    /** يعيد فتح نموذج الموافقة على الإعلانات. */
+    public void showConsentOptions() {
+        UserMessagingPlatform.showPrivacyOptionsForm(act, e -> {
+            consentChanged();
+            if (UserMessagingPlatform.getConsentInformation(act).canRequestAds()) init();
+        });
     }
 
     private void init() {

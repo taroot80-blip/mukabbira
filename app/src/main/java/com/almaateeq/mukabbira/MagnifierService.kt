@@ -57,6 +57,7 @@ class MagnifierService : Service() {
         super.onCreate()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = Prefs(this)
+        Ui.setup(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -66,7 +67,7 @@ class MagnifierService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_APPLY -> {
-                if (projection != null) showOverlays() else stopSelf()
+                if (projection != null) { refreshLook(); showOverlays() } else stopSelf()
                 return START_NOT_STICKY
             }
         }
@@ -113,13 +114,33 @@ class MagnifierService : Service() {
             i.getParcelableExtra<Intent>(EXTRA_DATA)
         }
 
-    private fun startAsForeground() {
-        val nm = getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "المكبّرة", NotificationManager.IMPORTANCE_LOW)
-            )
+    private var bubbleDay = false
+    private var bubbleEn = false
+
+    /** إن تغيّرت الإضاءة أو اللغة والمكبّرة تعمل: تُبنى قائمة الزر العائم والإشعار من جديد */
+    private fun refreshLook() {
+        Ui.setup(this)
+        if (bubble != null && (bubbleDay != Ui.day || bubbleEn != L.en)) {
+            bubble?.detach()
+            bubble = null
+            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification())
         }
+    }
+
+    private fun startAsForeground() {
+        val n = buildNotification()
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIF_ID, n)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        // إعادة إنشاء القناة نفسها تحدّث اسمها فقط
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, L.t("المكبّرة", "Al-Mukabbira"), NotificationManager.IMPORTANCE_LOW)
+        )
         val stopPi = PendingIntent.getService(
             this, 1,
             Intent(this, MagnifierService::class.java).setAction(ACTION_STOP),
@@ -130,23 +151,18 @@ class MagnifierService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val n = Notification.Builder(this, CHANNEL)
+        return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_lens)
-            .setContentTitle("المكبّرة تعمل")
-            .setContentText("اضغط «إيقاف» لإغلاقها")
+            .setContentTitle(L.t("المكبّرة تعمل", "The magnifier is on"))
+            .setContentText(L.t("اضغط «إيقاف» لإغلاقها", "Tap Stop to close it"))
             .setOngoing(true)
             .setContentIntent(openPi)
             .addAction(
                 Notification.Action.Builder(
-                    Icon.createWithResource(this, R.drawable.ic_lens), "إيقاف", stopPi
+                    Icon.createWithResource(this, R.drawable.ic_lens), L.t("إيقاف", "Stop"), stopPi
                 ).build()
             )
             .build()
-        if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        } else {
-            startForeground(NOTIF_ID, n)
-        }
     }
 
     private fun overlayParams(w: Int, h: Int): WindowManager.LayoutParams =
@@ -177,7 +193,11 @@ class MagnifierService : Service() {
             addFloatLens()
         }
 
-        val b = bubble ?: ControlBubble(this, wm, prefs).also { bubble = it }
+        val b = bubble ?: ControlBubble(this, wm, prefs).also {
+            bubble = it
+            bubbleDay = Ui.day
+            bubbleEn = L.en
+        }
         b.attach()
         b.refresh()
     }
@@ -298,6 +318,10 @@ class MagnifierService : Service() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         try { grabber?.resize() } catch (_: Exception) {}
+        if (projection != null) {
+            refreshLook()
+            if (bubble == null) showOverlays()
+        }
         floatLens?.let { v -> v.lp?.let { p -> v.clamp(p); try { wm.updateViewLayout(v, p) } catch (_: Exception) {} } }
     }
 

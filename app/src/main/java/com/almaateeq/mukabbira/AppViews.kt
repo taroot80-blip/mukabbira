@@ -14,7 +14,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.text.Layout
 import android.text.StaticLayout
-import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.util.TypedValue
 import android.view.Gravity
@@ -45,7 +44,7 @@ class BackgroundView(ctx: Context) : View(ctx) {
     private val pattern = Paint()
     private val laserFaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeWidth = 1f * d
-        color = Ui.withAlpha(Ui.GOLD, 16)
+        color = Ui.withAlpha(Ui.ACCENT, 16)
     }
     private val laser = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeWidth = 1.6f * d
@@ -55,7 +54,7 @@ class BackgroundView(ctx: Context) : View(ctx) {
     private val anim = loop(16000) { t = it; invalidate() }
     private val angles = floatArrayOf(-0.42f, 0.36f, -0.18f)
     private val offsets = floatArrayOf(0.18f, 0.55f, 0.86f)
-    private val colors = intArrayOf(Ui.GOLD, Ui.TEAL, Ui.GOLD_LIGHT)
+    private val colors = intArrayOf(Ui.ACCENT, Ui.TEAL, if (Ui.day) Ui.GOLD_DEEP else Ui.GOLD_LIGHT)
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         base.shader = LinearGradient(
@@ -64,7 +63,7 @@ class BackgroundView(ctx: Context) : View(ctx) {
         )
         warm.shader = RadialGradient(
             w * 0.5f, h * 0.1f, w * 0.9f,
-            Ui.withAlpha(Ui.GOLD, 38), 0x00000000, Shader.TileMode.CLAMP
+            Ui.withAlpha(Ui.GOLD, 38), Ui.withAlpha(Ui.GOLD, 0), Shader.TileMode.CLAMP
         )
         pattern.shader = BitmapShader(starTile(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
     }
@@ -76,7 +75,7 @@ class BackgroundView(ctx: Context) : View(ctx) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 1f * d
-            color = Ui.withAlpha(Ui.GOLD, 22)
+            color = Ui.withAlpha(Ui.ACCENT, 22)
         }
         val cx = s / 2f
         val r = s * 0.17f
@@ -138,16 +137,19 @@ class BackgroundView(ctx: Context) : View(ctx) {
 /** المعاينة الحية: مكبّرة تطفو فوق فقرة عربية بالشكل والقوة المختارين */
 class PreviewLensView(ctx: Context, private val prefs: Prefs) : View(ctx) {
     private val d = resources.displayMetrics.density
-    private val renderer = LensRenderer(d)
+    private val renderer = LensRenderer(d, Ui.withAlpha(Ui.BG0, 255))
     private var page: Bitmap? = null
     private val rect = RectF()
     private var t = 0f
     private var ring = 0f
     private val anim = loop(14000) { t = it; ring = (it * 4f) % 1f; invalidate() }
 
-    private val sample = "تقرّب المكبّرة إليك ما صغُر على الشاشة: سطرًا في كتاب، أو رقمًا في فاتورة، " +
+    private val sample = L.t("تقرّب المكبّرة إليك ما صغُر على الشاشة: سطرًا في كتاب، أو رقمًا في فاتورة، " +
         "أو تفصيلًا دقيقًا في صورة. اختر شكلها وقوّتها، ثم حرّكها بإصبعك أو دعها تطفو فوق " +
-        "تطبيقاتك، فترى الحروف واضحة دون أن تُجهد عينيك. وحين تنتهي أغلقها من الزر العائم بلمسة واحدة."
+        "تطبيقاتك، فترى الحروف واضحة دون أن تُجهد عينيك. وحين تنتهي أغلقها من الزر العائم بلمسة واحدة.",
+        "The magnifier brings small things on your screen closer: a line in a book, a number on a bill, " +
+        "or a fine detail in a picture. Choose its shape and strength, then move it with your finger or let it " +
+        "float over your apps, and read clearly without straining your eyes. When you are done, close it from the floating button.")
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         if (w <= 0 || h <= 0) return
@@ -157,7 +159,7 @@ class PreviewLensView(ctx: Context, private val prefs: Prefs) : View(ctx) {
         val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 1f * d
-            color = Ui.withAlpha(Ui.GOLD, 80)
+            color = Ui.withAlpha(Ui.ACCENT, 80)
         }
         val r = RectF(1f, 1f, w - 1f, h - 1f)
         c.drawRoundRect(r, 22f * d, 22f * d, card)
@@ -172,7 +174,7 @@ class PreviewLensView(ctx: Context, private val prefs: Prefs) : View(ctx) {
         val lw = (w - padH * 2).coerceAtLeast(10)
         val layout = StaticLayout.Builder.obtain(sample, 0, sample.length, tp, lw)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setTextDirection(TextDirectionHeuristics.RTL)
+            .setTextDirection(L.heuristic)
             .setLineSpacing(0f, 1.35f)
             .setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD)
             .build()
@@ -330,7 +332,7 @@ class ModeIcon(ctx: Context, private val mode: Mode) : View(ctx) {
     override fun onDetachedFromWindow() { anim.cancel(); super.onDetachedFromWindow() }
 
     override fun onDraw(c: Canvas) {
-        val col = if (active) Ui.GOLD else Ui.MUTED
+        val col = if (active) Ui.ACCENT else Ui.MUTED
         stroke.color = col
         dot.color = col
         val w = width.toFloat()
@@ -372,7 +374,7 @@ class ModeCard(ctx: Context, val mode: Mode, title: String, desc: String) : Line
     init {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        layoutDirection = L.dir
         val p = (14 * d).toInt()
         setPadding(p, p, p, p)
         background = bg
@@ -398,7 +400,7 @@ class ModeCard(ctx: Context, val mode: Mode, title: String, desc: String) : Line
 
     fun setChosen(on: Boolean, smooth: Boolean = true) {
         bg.setColor(if (on) Ui.CARD_ON else Ui.CARD)
-        bg.setStroke(((if (on) 2f else 1f) * d).toInt(), if (on) Ui.GOLD else Ui.withAlpha(Ui.GOLD, 70))
+        bg.setStroke(((if (on) 2f else 1f) * d).toInt(), if (on) Ui.ACCENT else Ui.withAlpha(Ui.ACCENT, 70))
         icon.active = on
         icon.invalidate()
         val s = if (on) 1f else 0.96f
@@ -436,7 +438,7 @@ class ShapeChip(ctx: Context, val shape: Shape) : View(ctx) {
     init {
         isClickable = true
         isFocusable = true
-        contentDescription = "الشكل " + shape.label
+        contentDescription = L.t("الشكل ", "Shape: ") + shape.label
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -461,8 +463,8 @@ class ShapeChip(ctx: Context, val shape: Shape) : View(ctx) {
         val w = width.toFloat()
         val h = height.toFloat()
         box.set(1f * d, 1f * d, w - 1f * d, h - 1f * d)
-        bgFill.color = if (chosen) Ui.withAlpha(Ui.GOLD, 40) else Ui.CARD
-        bgEdge.color = if (chosen) Ui.GOLD else Ui.withAlpha(Ui.GOLD, 60)
+        bgFill.color = if (chosen) Ui.withAlpha(Ui.ACCENT, 40) else Ui.CARD
+        bgEdge.color = if (chosen) Ui.ACCENT else Ui.withAlpha(Ui.ACCENT, 60)
         bgEdge.strokeWidth = (if (chosen) 2f else 1f) * d
         c.drawRoundRect(box, 16f * d, 16f * d, bgFill)
         c.drawRoundRect(box, 16f * d, 16f * d, bgEdge)
@@ -475,12 +477,41 @@ class ShapeChip(ctx: Context, val shape: Shape) : View(ctx) {
         val cy = h * 0.38f
         ir.set(cx - iw / 2f, cy - ih / 2f, cx + iw / 2f, cy + ih / 2f)
         LensGeo.path(shape, ir, path)
-        iconStroke.color = if (chosen) Ui.GOLD else Ui.MUTED
-        iconFill.color = if (chosen) Ui.withAlpha(Ui.GOLD, 60) else 0x00000000
+        iconStroke.color = if (chosen) Ui.ACCENT else Ui.MUTED
+        iconFill.color = if (chosen) Ui.withAlpha(Ui.ACCENT, 60) else 0x00000000
         c.drawPath(path, iconFill)
         c.drawPath(path, iconStroke)
 
-        label.color = if (chosen) Ui.GOLD else Ui.TEXT
+        label.color = if (chosen) Ui.ACCENT else Ui.TEXT
         c.drawText(shape.label, cx, h - 14f * d, label)
+    }
+}
+
+/** زر صغير بحد رفيع: اللغة والإضاءة والروابط */
+class SoftButton(ctx: Context, label: String) : TextView(ctx) {
+    private val d = resources.displayMetrics.density
+
+    init {
+        text = label
+        gravity = Gravity.CENTER
+        typeface = Ui.bold(ctx)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+        setTextColor(Ui.TEXT)
+        minHeight = (48 * d).toInt()
+        setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+        background = Ui.card(ctx, 16f, Ui.CARD, Ui.withAlpha(Ui.ACCENT, 120), 1f)
+        isClickable = true
+        isFocusable = true
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> animate().scaleX(0.95f).scaleY(0.95f).setDuration(110).start()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                animate().scaleX(1f).scaleY(1f).setDuration(260)
+                    .setInterpolator(OvershootInterpolator(3f)).start()
+        }
+        return super.onTouchEvent(event)
     }
 }

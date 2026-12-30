@@ -36,8 +36,8 @@ class ControlBubble(
     private val orb = OrbView(ctx)
     private val menu = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        layoutDirection = View.LAYOUT_DIRECTION_RTL
-        background = Ui.card(ctx, 18f, 0xF0140E09.toInt(), Ui.withAlpha(Ui.GOLD, 140), 1f)
+        layoutDirection = L.dir
+        background = Ui.card(ctx, 18f, Ui.MENU, Ui.withAlpha(Ui.ACCENT, 140), 1f)
         setPadding(px(8f), px(8f), px(8f), px(8f))
         visibility = View.GONE
     }
@@ -50,7 +50,7 @@ class ControlBubble(
     private val btnShape = item { svc.cycleShape() }
     private val zoomLabel = TextView(ctx)
     private val btnPause = item { svc.toggleTouchPause() }
-    private val btnClose = item(Ui.RED) { svc.stopAll() }
+    private val btnClose = item(Ui.RED_TEXT) { svc.stopAll() }
 
     private val lp = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -88,14 +88,14 @@ class ControlBubble(
 
         val zoomRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            layoutDirection = L.dir
             gravity = Gravity.CENTER_VERTICAL
         }
         val plus = item { svc.changeZoom(0.5f) }.apply { text = "+" ; textSize = 22f }
         val minus = item { svc.changeZoom(-0.5f) }.apply { text = "−"; textSize = 22f }
         zoomLabel.apply {
             gravity = Gravity.CENTER
-            setTextColor(Ui.GOLD)
+            setTextColor(Ui.ACCENT)
             typeface = Ui.bold(ctx)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
         }
@@ -122,7 +122,7 @@ class ControlBubble(
         setTextColor(tint)
         typeface = Ui.bold(ctx)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        background = Ui.card(ctx, 14f, 0xFF231810.toInt(), Ui.withAlpha(if (tint == Ui.RED) Ui.RED else Ui.GOLD, 90), 1f)
+        background = Ui.card(ctx, 14f, Ui.MENU_ITEM, Ui.withAlpha(if (tint == Ui.RED_TEXT) Ui.RED_TEXT else Ui.ACCENT, 90), 1f)
         isClickable = true
         setOnTouchListener { v, e ->
             when (e.actionMasked) {
@@ -141,12 +141,12 @@ class ControlBubble(
 
     fun refresh() {
         val touch = prefs.mode == Mode.TOUCH
-        btnMode.text = if (touch) "التبديل إلى العائمة" else "التبديل إلى اللمس"
-        btnShape.text = "الشكل: " + prefs.shape.label
+        btnMode.text = if (touch) L.t("التبديل إلى العائمة", "Switch to floating") else L.t("التبديل إلى اللمس", "Switch to touch")
+        btnShape.text = L.t("الشكل: ", "Shape: ") + prefs.shape.label
         zoomLabel.text = Ui.zoomText(prefs.zoom)
         btnPause.visibility = if (touch) View.VISIBLE else View.GONE
-        btnPause.text = if (svc.touchPaused) "إظهار المقبض" else "إخفاء المقبض"
-        btnClose.text = "إغلاق المكبّرة"
+        btnPause.text = if (svc.touchPaused) L.t("إظهار المقبض", "Show handle") else L.t("إخفاء المقبض", "Hide handle")
+        btnClose.text = L.t("إغلاق المكبّرة", "Close magnifier")
         orb.paused = touch && svc.touchPaused
         orb.invalidate()
     }
@@ -270,7 +270,7 @@ class OrbView(ctx: Context) : View(ctx) {
         ring.alpha = (170 + 85 * p).toInt()
         c.drawCircle(cx, cy, r, ring)
 
-        val col = if (paused) Ui.MUTED else Ui.GOLD
+        val col = if (paused) 0xFFCDBBA4.toInt() else Ui.GOLD
         glyph.color = col
         val lr = 9f * d
         val lx = cx + 2.5f * d
