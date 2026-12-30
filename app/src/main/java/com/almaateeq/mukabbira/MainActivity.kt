@@ -86,6 +86,7 @@ class MainActivity : Activity() {
         root.addView(bannerHolder, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
         setContentView(root)
         tintSystemBars()
+        root.post { tintSystemBars() } // بعد التبديل بين الليل والنهار قد يضيع لون أيقونات الشريط الأول
 
         // ===== اللغة والإضاءة =====
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutDirection = L.dir }
