@@ -34,7 +34,7 @@ WORK="$(mktemp -d "${RUNNER_TEMP:-/tmp}/sign.XXXXXX")"
 trap 'rm -rf -- "$WORK"' EXIT
 KS="$WORK/upload.jks"
 
-printf '%s' "$MUKABBIRA_KS_B64" | tr -d '[:space:]' | base64 -d > "$KS" 2>/dev/null \
+printf '%s' "$MUKABBIRA_KS_B64" | tr -d '[:space:]' | sed 's/^data:[^,]*,//' | base64 -d > "$KS" 2>/dev/null \
   || fail "السر MUKABBIRA_KS_B64 ليس نص base64 سليمًا"
 unset MUKABBIRA_KS_B64 MUKABBIRA_KS_PASSWORD
 
