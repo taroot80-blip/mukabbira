@@ -14,6 +14,16 @@ fail() { echo "::error title=توقيع الرفع::$1"; exit 1; }
 [ -n "${MUKABBIRA_KS_B64:-}" ] || fail "السر MUKABBIRA_KS_B64 غير موجود في أسرار المستودع"
 [ -n "${MUKABBIRA_KS_PASSWORD:-}" ] || fail "السر MUKABBIRA_KS_PASSWORD غير موجود في أسرار المستودع"
 
+# أخطاء اللصق الشائعة، بلا طباعة شيء من القيمة ولا طولها
+case "$MUKABBIRA_KS_B64" in
+  *pbcopy*|*Downloads*) fail "في السر MUKABBIRA_KS_B64 نص الأمر نفسه، لا نص المفتاح الذي ينتجه الأمر" ;;
+  *drive.google.com*|*http*://*) fail "في السر MUKABBIRA_KS_B64 رابط، لا نص المفتاح" ;;
+  *"BEGIN CERTIFICATE"*) fail "في السر MUKABBIRA_KS_B64 الشهادة، لا ملف المفتاح" ;;
+esac
+[ "$(printf '%s' "$MUKABBIRA_KS_B64" | tr -d '[:space:]')" != "$(printf '%s' "$MUKABBIRA_KS_PASSWORD" | tr -d '[:space:]')" ] \
+  || fail "في السر MUKABBIRA_KS_B64 كلمة السر نفسها، لا نص المفتاح"
+[ "${#MUKABBIRA_KS_B64}" -ge 1000 ] || fail "النص في السر MUKABBIRA_KS_B64 أقصر من أن يكون ملف مفتاح"
+
 # النسخ واللصق قد يضيف سطرًا أو فراغًا في الطرفين
 KS_PASS="$(printf '%s' "$MUKABBIRA_KS_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
 [ -n "$KS_PASS" ] || fail "السر MUKABBIRA_KS_PASSWORD فارغ"
