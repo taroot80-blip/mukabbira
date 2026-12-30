@@ -1,7 +1,9 @@
 import subprocess,re,time,os,sys
 P="com.almaateeq.mukabbira"; O="shots"; os.makedirs(O,exist_ok=True)
 def sh(c,t=60):
-    r=subprocess.run(["adb","shell",c],capture_output=True,timeout=t); return r.stdout.decode("utf8","ignore")+r.stderr.decode("utf8","ignore")
+    try: r=subprocess.run(["adb","shell",c],capture_output=True,timeout=t)
+    except subprocess.TimeoutExpired: print("TIMEOUT",c); return ""
+    return r.stdout.decode("utf8","ignore")+r.stderr.decode("utf8","ignore")
 n=[0]
 def shot(name):
     n[0]+=1; open(f"{O}/{n[0]:02d}-{name}.png","wb").write(subprocess.run(["adb","exec-out","screencap","-p"],capture_output=True).stdout)
@@ -27,7 +29,10 @@ def tap(*texts,scroll=True):
     print("NOT FOUND",texts, [x[0] for x in nodes() if x[0]][:40]); return False
 def texts(tag): print(tag,[x[0] or x[1] for x in nodes() if x[0] or x[1]])
 def inst(f): print("install",f,subprocess.run(["adb","install","-r",f],capture_output=True,text=True).stdout.strip())
-def go(): sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
+def go(): sh(f"am start -n {P}/.MainActivity"); time.sleep(6)
+def up():
+    for _ in range(3): sh("input swipe 900 700 900 1700 200"); time.sleep(.6)
+    time.sleep(1)
 def crash():
     l=subprocess.run(["adb","logcat","-d","-b","crash"],capture_output=True,text=True,errors="ignore").stdout
     print("CRASH LOG:",l[-3000:] or "none"); return P in l
@@ -48,6 +53,7 @@ tap("Privacy policy"); time.sleep(5); shot("privacy"); print("focus",sh("dumpsys
 sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow"); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS")
 sh(f"am force-stop {P}"); go()
 for mode in ("Touch","Floating"):
+    up()
     tap(mode)
     if not tap("Start the magnifier"): shot("nostart")
     shot("perm-"+mode); texts("PERM")
@@ -59,14 +65,15 @@ for mode in ("Touch","Floating"):
         x=int(w*.12+34*de); y=int(h*.62+34*de)
         p=subprocess.Popen(["adb","shell",f"input swipe {x} {y} {w//2} {h//2} 5000"]); time.sleep(3); shot("lens-drag"); p.wait()
     # open the bubble
-    x=int(w-84*de+36*de); y=int(h*.38+36*de); sh(f"input tap {x} {y}"); time.sleep(2); shot("bubble-"+mode); 
-    go(); sh("input swipe 500 500 500 1900 300"); time.sleep(1)
+    x=int(w-84*de+36*de); y=int(h*.38+36*de); sh(f"input tap {x} {y}"); time.sleep(2); shot("bubble-"+mode); sh(f"input tap {x} {y}"); time.sleep(1)
+    go(); up()
     tap("Light: Auto","Light: Day","Light: Night",scroll=False); tap("العربية","English",scroll=False); time.sleep(1); sh("input keyevent HOME"); time.sleep(2); shot("switched-while-running-"+mode)
     print("service after switch",sh(f"dumpsys activity services {P} | grep -c ServiceRecord"))
     print("notif",re.findall(r"android.t\w+=String \([^)]*\)",sh(f"dumpsys notification --noredact | grep -A60 'pkg={P}'"))[:4])
     go()
     if "العربية" not in [x[0] for x in nodes()]:
-        sh("input swipe 500 500 500 1900 300"); time.sleep(1); tap("English",scroll=False)
+        up(); tap("English",scroll=False)
+    print("before stop",sh(f"dumpsys activity services {P} | grep MagnifierService | head -1"))
     tap("Stop the magnifier"); time.sleep(3); shot("stopped-"+mode)
     print("service stopped",sh(f"dumpsys activity services {P} | grep -c ServiceRecord")); sh("input keyevent BACK"); go()
 bad=crash()
