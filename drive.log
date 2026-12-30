@@ -1,0 +1,78 @@
+SDK 29
+install old16.apk Performing Streamed Install
+Success
+install dist/Mukabbira.apk Performing Streamed Install
+Success
+['versionCode=8', 'versionName=1.7']
+AR ['الإضاءة: تلقائي', 'English', 'المكبّرة', 'كبّر ما على شاشتك: حرفًا صغيرًا أو صورة دقيقة', 'طريقة العمل', 'باللمس', 'اسحب المقبض الذهبي فتظهر المكبّرة فوق إصبعك وتتبعه، والشاشة تبقى تعمل كالمعتاد', 'عائمة', 'تبقى ظاهرة فوق التطبيقات، تسحبها إلى أي مكان، وتغيّر حجمها من ركنها أو بإصبعين', 'شكل المكبّرة']
+tapped English
+EN ['Light: Auto', 'العربية', 'Al-Mukabbira', 'Magnify what is on your screen: small text or a fine picture', 'How it works', 'Touch', 'Drag the golden handle and the lens appears above your finger and follows it. The screen keeps working as usual', 'Floating', 'Stays over your apps. Drag it anywhere, and resize it from its corner or with two fingers', 'Lens shape']
+EN2 ['Light: Auto', 'العربية', 'Al-Mukabbira', 'Magnify what is on your screen: small text or a fine picture', 'How it works', 'Touch', 'Drag the golden handle and the lens appears above your finger and follows it. The screen keeps working as usual', 'Floating', 'Stays over your apps. Drag it anywhere, and resize it from its corner or with two fingers', 'Lens shape']
+tapped Contact us
+focus   mCurrentFocus=Window{889633a u0 com.google.android.gm/com.google.android.gm.welcome.WelcomeTourActivity}
+
+tapped Privacy policy
+focus   mCurrentFocus=Window{bf6f475 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}
+
+tapped Touch
+tapped Start the magnifier
+PERM ['Exposing sensitive info during casting/recording', 'While recording or casting, \u200e\u202bالمكبّرة\u202c\u200e can capture any sensitive information that is displayed on your screen or played from your device, including sensitive information such as audio, passwords, payment info, photos and messages.', 'Cancel', 'Start now']
+tapped Start now
+service   * ServiceRecord{4e75ed8 u0 com.almaateeq.mukabbira/org.chromium.content.app.SandboxedProcessService0}
+  * ServiceRecord{8347828 u0 com.almaateeq.mukabbira/.MagnifierService}
+    isForeground=true foregroundId=7 foregroundNoti=Notification(channel=mukabbira pri=0 contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 actions=1 vis=PRIVATE)
+
+tapped Light: Auto
+tapped العربية
+service after switch 2
+
+notif ['android.title=String (المكبّرة تعمل)', 'android.text=String (اضغط «إيقاف» لإغلاقها)']
+tapped English
+before stop   * ServiceRecord{8347828 u0 com.almaateeq.mukabbira/.MagnifierService}
+
+tapped Stop the magnifier
+service stopped 1
+
+NOT FOUND ('Floating',) ['Wednesday, Dec 30', '32°F', 'Messages', 'Chrome']
+NOT FOUND ('Start the magnifier',) ['Wednesday, Dec 30', '32°F', 'Messages', 'Chrome']
+PERM ['Apps list', 'Wednesday, Dec 30', '32°F', 'Messages', 'Chrome', 'Search', 'Voice search']
+NOT FOUND ('Start now', 'Start', 'Share screen', 'Start recording') ['Wednesday, Dec 30', '32°F', 'Messages', 'Chrome']
+service   * ServiceRecord{4e75ed8 u0 com.almaateeq.mukabbira/org.chromium.content.app.SandboxedProcessService0}
+
+tapped Light: Day
+tapped العربية
+service after switch 1
+
+notif []
+tapped English
+before stop 
+NOT FOUND ('Stop the magnifier',) ['Drag the golden handle and the lens appears above your finger and follows it. The screen keeps working as usual', 'Stays over your apps. Drag it anywhere, and resize it from its corner or with two fingers', 'Lens shape', 'Zoom', '2.5×', 'Lens size', 'Small', 'Start the magnifier', 'The magnifier needs two permissions: display over other apps, and screen capture so it can see and enlarge what is under it. While it runs, the capture icon shows in the status bar. Close it from the floating button or the notification.', 'Privacy policy', 'Contact us']
+service stopped 1
+
+CRASH LOG: none
+Failure [DELETE_FAILED_INTERNAL_ERROR]
+install app/build/outputs/apk/debug/app-debug.apk Performing Streamed Install
+Success
+EEA ['الإضاءة: تلقائي', 'English', 'المكبّرة', 'كبّر ما على شاشتك: حرفًا صغيرًا أو صورة دقيقة', 'طريقة العمل', 'باللمس', 'اسحب المقبض الذهبي فتظهر المكبّرة فوق إصبعك وتتبعه، والشاشة تبقى تعمل كالمعتاد', 'عائمة', 'تبقى ظاهرة فوق التطبيقات، تسحبها إلى أي مكان، وتغيّر حجمها من ركنها أو بإصبعين', 'شكل المكبّرة']
+12-30 03:42:11.358  7824  9225 D UserMessagingPlatform: Stored info not exists: IABGPP_GppSID
+12-30 03:42:11.358  7824  9225 D UserMessagingPlatform: Stored info not exists: IABUSPrivacy_String
+12-30 03:42:11.452  7824  7824 W UserMessagingPlatform: Publisher misconfiguration: Failed to read publisher's account configuration; no form(s) configured for the input app ID. Verify that you have configured one or more forms for this application and try again. Received app ID: `ca-app-pub-3387103384174605~5282487817`.
+12-30 03:42:33.088  7824  9225 I UserMessagingPlatform: Use new ConsentDebugSettings.Builder().addTestDeviceHashedId("B3EEABB8EE11C2BE770B684D95219ECB") to set this as a debug device.
+12-30 03:42:33.089  7824  9225 D UserMessagingPlatform: Stored info not exists: IABTCF_TCString
+12-30 03:42:33.089  7824  9225 D UserMessagingPlatform: Stored info not exists: IABGPP_HDR_GppString
+12-30 03:42:33.089  7824  9225 D UserMessagingPlatform: Stored info not exists: IABGPP_GppSID
+12-30 03:42:33.089  7824  9225 D UserMessagingPlatform: Stored info not exists: IABUSPrivacy_String
+12-30 03:42:33.174  7824  7824 W UserMessagingPlatform: Publisher misconfiguration: Failed to read publisher's account configuration; no form(s) configured for the input app ID. Verify that you have configured one or more forms for this application and try again. Received app ID: `ca-app-pub-3387103384174605~5282487817`.
+12-30 03:42:56.559  7824  9225 I UserMessagingPlatform: Use new ConsentDebugSettings.Builder().addTestDeviceHashedId("B3EEABB8EE11C2BE770B684D95219ECB") to set this as a debug device.
+12-30 03:42:56.560  7824  9225 D UserMessagingPlatform: Stored info not exists: IABTCF_TCString
+12-30 03:42:56.560  7824  9225 D UserMessagingPlatform: Stored info not exists: IABGPP_HDR_GppString
+12-30 03:42:56.560  7824  9225 D UserMessagingPlatform: Stored info not exists: IABGPP_GppSID
+12-30 03:42:56.560  7824  9225 D UserMessagingPlatform: Stored info not exists: IABUSPrivacy_String
+12-30 03:42:56.887  7824  7824 W UserMessagingPlatform: Publisher misconfiguration: Failed to read publisher's account configuration; no form(s) configured for the input app ID. Verify that you have configured one or more forms for this application and try again. Received app ID: `ca-app-pub-3387103384174605~5282487817`.
+12-30 03:43:05.619  9886  9937 D UserMessagingPlatform: Stored info not exists: IABTCF_TCString
+12-30 03:43:05.619  9886  9937 D UserMessagingPlatform: Stored info not exists: IABGPP_HDR_GppString
+12-30 03:43:05.619  9886  9937 D UserMessagingPlatform: Stored info not exists: IABGPP_GppSID
+12-30 03:43:05.619  9886  9937 D UserMessagingPlatform: Stored info not exists: IABUSPrivacy_String
+12-30 03:43:07.579  9886  9886 W UserMessagingPlatform: Publisher misconfiguration: Failed to read publisher's account configuration; no form(s) configured for the input app ID. Verify that you have configured one or more forms for this application and try again. Received app ID: `ca-app-pub-3387103384174605~5282487817`.
+
+CRASH LOG: none
